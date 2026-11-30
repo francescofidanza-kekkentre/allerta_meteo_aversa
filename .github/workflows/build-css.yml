@@ -19,11 +19,11 @@ jobs:
   build-css:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Compila Tailwind
         run: npx -y tailwindcss@3.4.17 -i src/tailwind.css -o styles.css --minify
