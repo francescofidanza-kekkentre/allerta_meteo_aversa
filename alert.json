@@ -1,6 +1,6 @@
 {
   "status": "VERDE",
-  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 30/11/2026 ore 14:09.",
+  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 01/12/2026 ore 14:15.",
   "weather_notice": null,
   "weather_summary": "Previsioni in aggiornamento",
   "temperature": null,
@@ -9,5 +9,5 @@
   "wind_speed": null,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "01/12/2026, 14:00:40"
+  "updated_at": "01/12/2026, 14:30:52"
 }
