@@ -2,12 +2,12 @@
   "status": "VERDE",
   "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 04/12/2026 ore 14:07.",
   "weather_notice": null,
-  "weather_summary": "Cielo sereno",
+  "weather_summary": "Principalmente sereno",
   "temperature": 13.6,
   "temp_max": 13.6,
   "temp_min": 0.9,
-  "wind_speed": 3.0,
+  "wind_speed": 3.3,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "05/12/2026, 14:00:42"
+  "updated_at": "05/12/2026, 14:30:38"
 }
