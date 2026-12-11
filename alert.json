@@ -3,11 +3,11 @@
   "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il bollettino del Centro Funzionale Multirischi Campania. Valido dalle 06:00 - 12/12/2026 alle 23:59 - 12/12/2026.",
   "weather_notice": "Venti localmente forti nord-orientali con possibili raffiche. Mare localmente agitato, con possibili mareggiate lungo le coste esposte ai venti.",
   "weather_summary": "Nebbia",
-  "temperature": 11.7,
+  "temperature": 11.2,
   "temp_max": 14.6,
   "temp_min": 4.6,
-  "wind_speed": 3.6,
+  "wind_speed": 3.4,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "11/12/2026, 17:30:45"
+  "updated_at": "11/12/2026, 18:00:39"
 }
