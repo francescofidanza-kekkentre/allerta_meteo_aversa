@@ -3,11 +3,11 @@
   "message": "Allerta meteo GIALLA confermata dal bollettino del Centro Funzionale Multirischi Campania per la Zona 1. Precipitazioni locali, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità; fenomeni in attenuazione nel corso del pomeriggio. Valido dalle 09:00 - 11/12/2026 alle 21:00 - 11/12/2026.",
   "weather_notice": null,
   "weather_summary": "Coperto",
-  "temperature": 6.2,
+  "temperature": 6.5,
   "temp_max": 14.5,
   "temp_min": 4.4,
-  "wind_speed": 3.6,
+  "wind_speed": 4.0,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "11/12/2026, 05:00:34"
+  "updated_at": "11/12/2026, 05:30:43"
 }
