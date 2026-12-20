@@ -70,6 +70,8 @@ def _livello_da_testo(testo):
 
 def _data_regione(valore):
     """Converte "10:00 - 07/11/2026" in datetime (ora di Roma)."""
+    if not isinstance(valore, str):
+        raise ValueError(f"data non testuale: {valore!r}")
     return datetime.strptime(valore.strip(), "%H:%M - %d/%m/%Y").replace(tzinfo=ROME)
 
 
@@ -88,6 +90,8 @@ def get_bollettino_regione(adesso):
     except (requests.RequestException, ValueError) as e:
         raise AlertSourceError(f"API Centro Funzionale non disponibile: {e}") from e
 
+    if not isinstance(dati, dict):
+        raise AlertSourceError("Risposta del Centro Funzionale non valida.")
     try:
         valido_da = _data_regione(dati["dataDa"])
         valido_a = _data_regione(dati["dataA"])
@@ -98,15 +102,16 @@ def get_bollettino_regione(adesso):
             f"Bollettino regionale del {dati.get('dataEmissione')} scaduto alle {dati['dataA']}."
         )
 
-    area = next(
-        (a for a in dati.get("bollettinoMeteoBindList") or [] if a.get("zona") == 1),
-        None,
-    )
+    aree = dati.get("bollettinoMeteoBindList") if isinstance(dati, dict) else None
+    if not isinstance(aree, list):
+        raise AlertSourceError("Elenco delle zone assente nel bollettino del Centro Funzionale.")
+    area = next((a for a in aree if isinstance(a, dict) and a.get("zona") == 1), None)
     if area is None:
         raise AlertSourceError("Zona 1 assente nel bollettino del Centro Funzionale.")
 
     status = _livello_da_testo(area.get("livelloDesc"))
-    fenomeni = (area.get("fenomeni") or "").strip()
+    fenomeni = area.get("fenomeni")
+    fenomeni = fenomeni.strip() if isinstance(fenomeni, str) else ""
     validita = f"Valido dalle {dati['dataDa']} alle {dati['dataA']}."
 
     if adesso < valido_da:
@@ -153,6 +158,24 @@ def _github_get(url):
     return response.json()
 
 
+def _zona_nazionale(dati):
+    """Proprietà della zona che contiene Aversa in un file TopoJSON del DPC.
+
+    Solleva ValueError se la struttura non è quella attesa o la zona manca.
+    """
+    oggetti = dati.get("objects") if isinstance(dati, dict) else None
+    if not isinstance(oggetti, dict):
+        raise ValueError("campo 'objects' assente")
+    for oggetto in oggetti.values():
+        geometrie = oggetto.get("geometries") if isinstance(oggetto, dict) else None
+        for g in geometrie if isinstance(geometrie, list) else []:
+            proprieta = g.get("properties") if isinstance(g, dict) else None
+            if isinstance(proprieta, dict) and isinstance(proprieta.get("Comuni"), list) \
+                    and COMUNE in proprieta["Comuni"]:
+                return proprieta
+    raise ValueError(f"zona di {COMUNE} assente")
+
+
 def get_bollettino_nazionale(adesso):
     """Livello per la zona di Aversa dal Bollettino di criticità nazionale (Protezione Civile).
 
@@ -160,54 +183,54 @@ def get_bollettino_nazionale(adesso):
     "..._tomorrow.json": si usa l'ultimo emesso, scegliendo "today" se è di oggi
     o "tomorrow" se è di ieri (bollettino di oggi non ancora uscito).
     """
+    # File effettivamente pubblicati negli ultimi commit (esclusi quelli rimossi),
+    # raggruppati per emissione: {"20261107_1405": {"today", "tomorrow"}}.
+    pubblicati = {}
+
+    def candidati():
+        """(emissione, file) validi per oggi, dal più recente: "today" emesso oggi
+        oppure "tomorrow" emesso ieri."""
+        trovati = []
+        for emissione, tipi in pubblicati.items():
+            giorni = (adesso.date() - datetime.strptime(emissione, "%Y%m%d_%H%M").date()).days
+            tipo = {0: "today", 1: "tomorrow"}.get(giorni)
+            if tipo in tipi:
+                trovati.append((emissione, f"files/topojson/{emissione}_{tipo}.json"))
+        return sorted(trovati, reverse=True)
+
     try:
         commits = _github_get(
-            f"https://api.github.com/repos/{DPC_REPO}/commits?path=files/topojson&per_page=6"
+            f"https://api.github.com/repos/{DPC_REPO}/commits?path=files/topojson&per_page=10"
         )
-        nomi = set()
         for commit in commits:
             dettaglio = _github_get(f"https://api.github.com/repos/{DPC_REPO}/commits/{commit['sha']}")
-            nomi.update(
-                f["filename"] for f in dettaglio.get("files", [])
-                if re.fullmatch(r"files/topojson/\d{8}_\d{4}_(today|tomorrow)\.json", f["filename"])
-            )
-            if len(nomi) >= 2:
+            for f in dettaglio.get("files", []):
+                m = re.fullmatch(r"files/topojson/(\d{8}_\d{4})_(today|tomorrow)\.json", f.get("filename", ""))
+                if m and f.get("status") != "removed":
+                    pubblicati.setdefault(m.group(1), set()).add(m.group(2))
+            # Due candidati bastano: il più recente e una riserva se non è leggibile.
+            if len(candidati()) >= 2:
                 break
-    except (requests.RequestException, ValueError, KeyError) as e:
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as e:
         raise AlertSourceError(f"Bollettino nazionale non disponibile: {e}") from e
-    if not nomi:
-        raise AlertSourceError("Nessun bollettino nazionale trovato.")
+    if not candidati():
+        raise AlertSourceError("Nessun bollettino nazionale valido per oggi tra quelli pubblicati.")
 
-    ultimo = max(n.split("/")[-1][:13] for n in nomi)  # es. "20261107_1405"
-    emesso = datetime.strptime(ultimo, "%Y%m%d_%H%M").replace(tzinfo=ROME)
-    giorni = (adesso.date() - emesso.date()).days
-    if giorni == 0:
-        file_scelto = f"files/topojson/{ultimo}_today.json"
-    elif giorni == 1:
-        file_scelto = f"files/topojson/{ultimo}_tomorrow.json"
-    else:
-        raise AlertSourceError(f"Ultimo bollettino nazionale troppo vecchio ({ultimo}).")
-
-    try:
-        response = requests.get(
-            f"https://raw.githubusercontent.com/{DPC_REPO}/master/{file_scelto}", timeout=30
-        )
-        response.raise_for_status()
-        dati = response.json()
-    except (requests.RequestException, ValueError) as e:
-        raise AlertSourceError(f"File del bollettino nazionale non leggibile: {e}") from e
-
-    zona = next(
-        (
-            g.get("properties", {})
-            for o in dati.get("objects", {}).values()
-            for g in o.get("geometries", [])
-            if COMUNE in g.get("properties", {}).get("Comuni", [])
-        ),
-        None,
-    )
+    # Il più recente leggibile e con la struttura attesa; altrimenti il successivo.
+    zona = None
+    for emissione, file_scelto in candidati():
+        try:
+            response = requests.get(
+                f"https://raw.githubusercontent.com/{DPC_REPO}/master/{file_scelto}", timeout=30
+            )
+            response.raise_for_status()
+            zona = _zona_nazionale(response.json())
+            break
+        except (requests.RequestException, ValueError) as e:
+            print(f"⚠️ Bollettino nazionale {file_scelto} non utilizzabile: {e}")
     if zona is None:
-        raise AlertSourceError(f"Zona di {COMUNE} assente nel bollettino nazionale.")
+        raise AlertSourceError("Nessun file del bollettino nazionale leggibile.")
+    emesso = datetime.strptime(emissione, "%Y%m%d_%H%M").replace(tzinfo=ROME)
 
     status = _livello_da_testo(zona.get("Rappresentata nella mappa"))
     fonte = (
@@ -223,7 +246,7 @@ def get_bollettino_nazionale(adesso):
         rischi = [
             f"{k[len('Per rischio '):]}: {v.split('/')[0].strip().lower()}"
             for k, v in zona.items()
-            if k.startswith("Per rischio ") and "NESSUNA ALLERTA" not in v.upper()
+            if k.startswith("Per rischio ") and isinstance(v, str) and "NESSUNA ALLERTA" not in v.upper()
         ]
         raw_message = (
             f"Allerta meteo {status} per la Zona 1 (Piana Campana) secondo il {fonte}."
@@ -260,7 +283,15 @@ def get_campania_alert_status():
             prossima = e.prossima
     except AlertSourceError as e:
         print(f"⚠️ {e} Uso il Bollettino di criticità nazionale.")
-    status, raw_message = get_bollettino_nazionale(adesso)
+    except Exception as e:  # risposta regionale con un formato imprevisto
+        print(f"⚠️ Bollettino regionale non interpretabile ({type(e).__name__}: {e}). "
+              "Uso il Bollettino di criticità nazionale.")
+    try:
+        status, raw_message = get_bollettino_nazionale(adesso)
+    except AlertSourceError:
+        raise
+    except Exception as e:
+        raise AlertSourceError(f"Bollettino nazionale non interpretabile ({type(e).__name__}: {e})") from e
     return status, raw_message, None, prossima
 
 
@@ -575,6 +606,23 @@ def _feed_sito_comune(url, headers):
     return notizie
 
 
+# Domini da cui può provenire il link di un'ordinanza (albo pretorio e sito del Comune).
+DOMINI_COMUNE = ("aversa.nuvolapalitalsoft.it", "comune.aversa.ce.it")
+
+
+def _link_comune(url):
+    """L'URL se è https su un dominio del Comune, altrimenti None."""
+    from urllib.parse import urlparse
+    try:
+        parti = urlparse(url)
+    except (TypeError, ValueError):
+        return None
+    host = (parti.hostname or "").lower()
+    if parti.scheme == "https" and any(host == d or host.endswith("." + d) for d in DOMINI_COMUNE):
+        return url
+    return None
+
+
 def _stato_scuole(atti, oggi):
     """Decide lo stato delle scuole dagli atti letti.
 
@@ -613,7 +661,7 @@ def _stato_scuole(atti, oggi):
     pertinenti = [c for c in valide if c[4]["oggi"]] or valide
     data_c, testo_c, link_c, _, _ = max(pertinenti, key=lambda c: c[0])
     print(f"🏫 Chiusura scuole trovata (oggi: {chiuse_oggi}, domani: {chiuse_domani}): {testo_c}")
-    return chiuse_oggi, chiuse_domani, {"text": testo_c, "url": link_c}
+    return chiuse_oggi, chiuse_domani, {"text": testo_c, "url": _link_comune(link_c)}
 
 
 def check_aversa_school_status():
@@ -733,12 +781,25 @@ def fetch_and_update_alert():
         "updated_at_iso": adesso.isoformat(timespec="seconds"),
     }
 
+    # Scrittura su file temporaneo, verifica e sostituzione: alert.json non resta
+    # mai a metà. Un errore fa fallire il workflow (niente commit di un file rotto).
+    temporaneo = "alert.json.tmp"
     try:
-        with open("alert.json", "w", encoding="utf-8") as f:
+        with open(temporaneo, "w", encoding="utf-8") as f:
             json.dump(alert_data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        with open(temporaneo, encoding="utf-8") as f:
+            if json.load(f).get("status") != status:
+                raise ValueError("contenuto scritto diverso da quello atteso")
+        os.replace(temporaneo, "alert.json")
         print("✅ File alert.json generato con previsioni e allerte!")
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"❌ Errore durante il salvataggio di alert.json: {e}")
+        try:
+            os.remove(temporaneo)
+        except OSError:
+            pass
+        sys.exit(1)
 
 
 if __name__ == "__main__":

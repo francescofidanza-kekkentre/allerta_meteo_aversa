@@ -14,6 +14,11 @@ concurrency:
   group: update-alert
   cancel-in-progress: false
 
+# Dichiarato: il workflow deve poter fare il push di alert.json anche se i
+# permessi predefiniti del repository diventano di sola lettura.
+permissions:
+  contents: write
+
 jobs:
   update-alert:
     runs-on: ubuntu-latest
@@ -46,7 +51,13 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add alert.json
-          git commit -m "Automated update of alert.json" || exit 0
+          # Nessuna modifica: niente da pubblicare. Un errore vero di commit invece
+          # fa fallire il passaggio (prima veniva scambiato per "nessuna modifica").
+          if git diff --cached --quiet; then
+            echo "alert.json invariato."
+            exit 0
+          fi
+          git commit -m "Automated update of alert.json"
           # alert.json viene rigenerato da zero a ogni esecuzione: se un'altra
           # esecuzione ha pushato nel frattempo, in caso di conflitto vince la
           # versione appena calcolata (-X theirs, durante il rebase "theirs" è
