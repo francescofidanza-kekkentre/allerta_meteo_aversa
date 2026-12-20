@@ -29,6 +29,18 @@ class BollettinoScaduto(AlertSourceError):
     """L'ultimo bollettino regionale ha un periodo di validità già concluso."""
 
 
+class BollettinoNonAncoraValido(AlertSourceError):
+    """L'ultimo bollettino regionale entra in vigore più tardi (es. emesso la sera
+    per il giorno dopo): non descrive la situazione attuale.
+
+    `prossima` contiene l'allerta prevista, da mostrare a parte come "in arrivo".
+    """
+
+    def __init__(self, messaggio, prossima):
+        super().__init__(messaggio)
+        self.prossima = prossima
+
+
 def _livello_da_testo(testo):
     t = (testo or "").upper()
     if "ROSS" in t:
@@ -51,7 +63,8 @@ def get_bollettino_regione(adesso):
     """Ultimo bollettino del Centro Funzionale Multirischi Campania per la Zona 1.
 
     Solleva BollettinoScaduto se il periodo di validità è terminato (la Regione
-    pubblica un nuovo bollettino solo quando emette un avviso) e
+    pubblica un nuovo bollettino solo quando emette un avviso),
+    BollettinoNonAncoraValido se il periodo non è ancora iniziato e
     AlertSourceError se il dato non è affidabile.
     """
     try:
@@ -81,6 +94,16 @@ def get_bollettino_regione(adesso):
     status = _livello_da_testo(area.get("livelloDesc"))
     fenomeni = (area.get("fenomeni") or "").strip()
     validita = f"Valido dalle {dati['dataDa']} alle {dati['dataA']}."
+
+    if adesso < valido_da:
+        prossima = {
+            "status": status,
+            "message": f"{fenomeni} {validita}".strip(),
+            "valid_from": valido_da.isoformat(),
+        }
+        raise BollettinoNonAncoraValido(
+            f"Bollettino regionale ({status}) in vigore solo dalle {dati['dataDa']}.", prossima
+        )
     # Fenomeni meteo segnalati senza allerta (es. venti forti con livello verde):
     # vanno mostrati a parte, non nel messaggio "Nessuna allerta".
     avviso_meteo = None
@@ -205,16 +228,26 @@ def get_campania_alert_status():
     delle due fonti è affidabile solleva AlertSourceError (alert.json non viene
     sovrascritto con un VERDE "di default").
 
-    Restituisce (stato, messaggio, avviso_meteo); avviso_meteo è il testo dei
-    fenomeni segnalati senza allerta, oppure None.
+    Se il bollettino regionale entra in vigore più tardi, lo stato attuale viene
+    dal bollettino nazionale e quello regionale è restituito come allerta prevista.
+
+    Restituisce (stato, messaggio, avviso_meteo, prossima_allerta); avviso_meteo
+    è il testo dei fenomeni segnalati senza allerta, prossima_allerta un dict
+    con status/message/valid_from; entrambi possono essere None.
     """
     adesso = datetime.now(ROME)
+    prossima = None
     try:
-        return get_bollettino_regione(adesso)
+        status, raw_message, avviso_meteo = get_bollettino_regione(adesso)
+        return status, raw_message, avviso_meteo, None
+    except BollettinoNonAncoraValido as e:
+        print(f"⚠️ {e} Stato attuale dal Bollettino di criticità nazionale.")
+        if e.prossima["status"] != "VERDE":
+            prossima = e.prossima
     except AlertSourceError as e:
         print(f"⚠️ {e} Uso il Bollettino di criticità nazionale.")
     status, raw_message = get_bollettino_nazionale(adesso)
-    return status, raw_message, None
+    return status, raw_message, None, prossima
 
 
 def get_aversa_open_meteo_forecast():
@@ -478,7 +511,7 @@ def fetch_and_update_alert():
     print("Avvio aggiornamento dati allerte, meteo e scuole...")
 
     try:
-        status, raw_message, weather_notice = get_campania_alert_status()
+        status, raw_message, weather_notice, upcoming_alert = get_campania_alert_status()
     except AlertSourceError as e:
         # Non sovrascrivere alert.json: resta pubblicato l'ultimo dato valido
         # e il workflow fallisce, rendendo l'errore visibile in GitHub Actions.
@@ -500,12 +533,15 @@ def fetch_and_update_alert():
     print(f"🏫 Scuole: {'CHIUSE' if schools_closed else 'APERTE'}")
 
     message = clean_weather_message(raw_message)
+    adesso = datetime.now(ROME)
 
     # Struttura dati completa inviata alla PWA tramite alert.json
     alert_data = {
         "status": status,
         "message": message,
         "weather_notice": weather_notice,
+        # Allerta regionale già emessa ma non ancora in vigore (oppure null)
+        "upcoming_alert": upcoming_alert,
         "weather_summary": weather_data["weather_desc"],
         "temperature": weather_data["temp_current"],
         "temp_max": weather_data["temp_max"],
@@ -513,9 +549,9 @@ def fetch_and_update_alert():
         "wind_speed": weather_data["wind_speed"],
         "schools_closed": schools_closed,
         "schools_notice": schools_notice,
-        "updated_at": datetime.now(ZoneInfo("Europe/Rome")).strftime(
-            "%d/%m/%Y, %H:%M:%S"
-        ),
+        "updated_at": adesso.strftime("%d/%m/%Y, %H:%M:%S"),
+        # Per il controllo dell'età dei dati nell'app (dati vecchi = avviso)
+        "updated_at_iso": adesso.isoformat(timespec="seconds"),
     }
 
     try:
