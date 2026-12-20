@@ -1,6 +1,6 @@
 name: Test
 
-# Test del riconoscimento delle ordinanze delle scuole (tests/).
+# Test di fetch_alerts.py e della tabella meteo di index.html (tests/).
 # Workflow separato da update-alert.yml: un test fallito non deve fermare
 # l'aggiornamento delle allerte, ma segnalare la modifica che lo rompe.
 on:
@@ -8,11 +8,13 @@ on:
     branches: [main]
     paths:
       - 'fetch_alerts.py'
+      - 'index.html'
       - 'tests/**'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
       - 'fetch_alerts.py'
+      - 'index.html'
       - 'tests/**'
       - '.github/workflows/tests.yml'
   workflow_dispatch:
