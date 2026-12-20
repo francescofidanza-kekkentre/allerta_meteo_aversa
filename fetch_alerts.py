@@ -42,17 +42,30 @@ class BollettinoNonAncoraValido(AlertSourceError):
         self.prossima = prossima
 
 
+# Colori come parole intere (maschile e femminile: la Regione scrive "giallo",
+# il DPC "ALLERTA GIALLA"). Niente ricerca per sottostringa: "PROSSIME"
+# contiene "ROSS" e prima diventava un'allerta rossa.
+_LIVELLI = (
+    ("ROSSA", re.compile(r"\bROSS[AO]\b")),
+    ("ARANCIONE", re.compile(r"\bARANCION[EI]\b")),
+    ("GIALLA", re.compile(r"\bGIALL[AO]\b")),
+    ("VERDE", re.compile(r"\bVERD[EI]\b|\bNESSUNA\s+ALLERTA\b")),
+)
+
+
 def _livello_da_testo(testo):
-    t = (testo or "").upper()
-    if "ROSS" in t:
-        return "ROSSA"
-    if "ARANCION" in t:
-        return "ARANCIONE"
-    if "GIALL" in t:
-        return "GIALLA"
-    if "VERD" in t or "NESSUNA ALLERTA" in t:
-        return "VERDE"
-    raise AlertSourceError(f"Livello di allerta non riconosciuto: {testo!r}")
+    """Livello di allerta da una descrizione ufficiale, es.
+    "Livello di allerta idrogeologica e/o idraulica giallo" (Regione) o
+    "Ordinaria per rischio idrogeologico / ALLERTA GIALLA" (DPC).
+
+    Se il testo non cita nessun livello, o ne cita più di uno, il dato non è
+    affidabile: AlertSourceError (si passa all'altra fonte).
+    """
+    t = testo.upper() if isinstance(testo, str) else ""
+    trovati = [livello for livello, regex in _LIVELLI if regex.search(t)]
+    if len(trovati) != 1:
+        raise AlertSourceError(f"Livello di allerta non riconosciuto: {testo!r}")
+    return trovati[0]
 
 
 def _data_regione(valore):
