@@ -424,26 +424,42 @@
     const PROTEZIONE_CIVILE_TESTO = 'Consulta il sito del Centro Funzionale della Regione Campania o della Protezione Civile.';
     let alertLoaded = false;
 
+    // Tutti i codici WMO usati da Open-Meteo (https://open-meteo.com/en/docs).
+    // Stessa tabella di translate_wmo_code in fetch_alerts.py.
     const WMO_MAP = {
       0: { desc: 'Sereno', icon: '☀️' },
-      1: { desc: 'Quasi Sereno', icon: '🌤️' },
-      2: { desc: 'Poco Nuvoloso', icon: '⛅' },
+      1: { desc: 'Quasi sereno', icon: '🌤️' },
+      2: { desc: 'Poco nuvoloso', icon: '⛅' },
       3: { desc: 'Coperto', icon: '☁️' },
       45: { desc: 'Nebbia', icon: '🌫️' },
       48: { desc: 'Nebbia con brina', icon: '🌫️' },
       51: { desc: 'Pioviggine leggera', icon: '🌦️' },
       53: { desc: 'Pioviggine', icon: '🌦️' },
       55: { desc: 'Pioviggine fitta', icon: '🌧️' },
+      56: { desc: 'Pioviggine gelata leggera', icon: '🧊' },
+      57: { desc: 'Pioviggine gelata fitta', icon: '🧊' },
       61: { desc: 'Pioggia debole', icon: '🌧️' },
       63: { desc: 'Pioggia', icon: '🌧️' },
       65: { desc: 'Pioggia forte', icon: '🌧️' },
+      66: { desc: 'Pioggia gelata debole', icon: '🧊' },
+      67: { desc: 'Pioggia gelata forte', icon: '🧊' },
+      71: { desc: 'Neve debole', icon: '🌨️' },
+      73: { desc: 'Neve', icon: '🌨️' },
+      75: { desc: 'Neve forte', icon: '❄️' },
+      77: { desc: 'Neve granulosa', icon: '🌨️' },
       80: { desc: 'Rovesci', icon: '🌦️' },
-      81: { desc: 'Rovesci intensi', icon: '🌦️' },
-      95: { desc: 'Temporale', icon: '⛈️' }
+      81: { desc: 'Rovesci intensi', icon: '🌧️' },
+      82: { desc: 'Rovesci violenti', icon: '⛈️' },
+      85: { desc: 'Rovesci di neve', icon: '🌨️' },
+      86: { desc: 'Rovesci di neve forti', icon: '❄️' },
+      95: { desc: 'Temporale', icon: '⛈️' },
+      96: { desc: 'Temporale con grandine', icon: '⛈️' },
+      99: { desc: 'Temporale con grandine forte', icon: '⛈️' }
     };
 
     function getWmoWeatherDetails(code) {
-      return WMO_MAP[code] || { desc: 'Variabile', icon: '🌤️' };
+      // Codice sconosciuto: niente icona di sole, che farebbe pensare a bel tempo.
+      return WMO_MAP[code] || { desc: 'Non disponibile', icon: '❔' };
     }
 
     // -------------------------------------------------------------

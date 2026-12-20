@@ -308,31 +308,41 @@ def get_aversa_open_meteo_forecast():
 
 
 def translate_wmo_code(code):
-    """Converte il codice numerico WMO in una descrizione testuale in italiano."""
+    """Converte il codice WMO di Open-Meteo in una descrizione in italiano.
+
+    Tutti i codici di https://open-meteo.com/en/docs; stessa tabella di WMO_MAP in index.html.
+    """
     weather_map = {
-        0: "Cielo sereno",
-        1: "Principalmente sereno",
-        2: "Parzialmente nuvoloso",
+        0: "Sereno",
+        1: "Quasi sereno",
+        2: "Poco nuvoloso",
         3: "Coperto",
         45: "Nebbia",
         48: "Nebbia con brina",
         51: "Pioviggine leggera",
-        53: "Pioviggine moderata",
-        55: "Pioviggine densa",
+        53: "Pioviggine",
+        55: "Pioviggine fitta",
+        56: "Pioviggine gelata leggera",
+        57: "Pioviggine gelata fitta",
         61: "Pioggia debole",
-        63: "Pioggia moderata",
+        63: "Pioggia",
         65: "Pioggia forte",
-        71: "Nevicata debole",
-        73: "Nevicata moderata",
-        75: "Nevicata forte",
-        80: "Rovesci di pioggia deboli",
-        81: "Rovesci di pioggia moderati",
-        82: "Rovesci di pioggia violenti",
+        66: "Pioggia gelata debole",
+        67: "Pioggia gelata forte",
+        71: "Neve debole",
+        73: "Neve",
+        75: "Neve forte",
+        77: "Neve granulosa",
+        80: "Rovesci",
+        81: "Rovesci intensi",
+        82: "Rovesci violenti",
+        85: "Rovesci di neve",
+        86: "Rovesci di neve forti",
         95: "Temporale",
-        96: "Temporale con grandine leggera",
-        99: "Temporale con grandine forte"
+        96: "Temporale con grandine",
+        99: "Temporale con grandine forte",
     }
-    return weather_map.get(code, "Variabile")
+    return weather_map.get(code, "Non disponibile")
 
 
 # ---------------------------------------------------------------------------
