@@ -2,12 +2,12 @@
   "status": "GIALLA",
   "message": "Allerta meteo GIALLA confermata dal bollettino del Centro Funzionale Multirischi Campania per la Zona 1. Precipitazioni sparse, anche a carattere di rovescio o temporale, puntualmente di moderata intensità. Valido dalle 18:00 - 20/12/2026 alle 18:00 - 21/12/2026.",
   "weather_notice": null,
-  "weather_summary": "Coperto",
-  "temperature": 14.3,
+  "weather_summary": "Rovesci di pioggia deboli",
+  "temperature": 15.0,
   "temp_max": 17.3,
-  "temp_min": 13.6,
-  "wind_speed": 10.8,
+  "temp_min": 13.5,
+  "wind_speed": 14.6,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "20/12/2026, 18:12:35"
+  "updated_at": "20/12/2026, 18:30:42"
 }
