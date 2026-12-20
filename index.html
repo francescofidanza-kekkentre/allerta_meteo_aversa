@@ -606,7 +606,7 @@
       }
 
       try {
-        const urlMeteo = 'https://api.open-meteo.com/v1/forecast?latitude=40.9731&longitude=14.2043&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,rain_sum&timezone=Europe%2FRome&forecast_days=3';
+        const urlMeteo = 'https://api.open-meteo.com/v1/forecast?latitude=40.9731&longitude=14.2043&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FRome&forecast_days=3';
         const resMeteo = await fetch(urlMeteo, { cache: 'no-store' });
         if (resMeteo.ok) {
           const meteoData = await resMeteo.json();
@@ -672,7 +672,7 @@
 
       // Riquadro Blu: Vento e Pioggia
       dom.blueWind.textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-      dom.blueRain.textContent = `${daily?.rain_sum?.[0] ?? 0} mm`;
+      dom.blueRain.textContent = `${daily?.precipitation_sum?.[0] ?? 0} mm`;
 
       // Statistiche inferiori: Umidità e Min/Max
       const minTemp = daily?.temperature_2m_min?.[0] !== undefined ? Math.round(daily.temperature_2m_min[0]) : '--';
