@@ -3,11 +3,11 @@
   "message": "Allerta meteo GIALLA per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 19/12/2026 ore 15:18. Rischio idrogeologico: ordinaria.",
   "weather_notice": null,
   "weather_summary": "Coperto",
-  "temperature": 15.4,
+  "temperature": 15.7,
   "temp_max": 17.6,
   "temp_min": 13.8,
-  "wind_speed": 9.2,
+  "wind_speed": 8.0,
   "schools_closed": false,
   "schools_notice": null,
-  "updated_at": "20/12/2026, 08:00:56"
+  "updated_at": "20/12/2026, 08:31:16"
 }
