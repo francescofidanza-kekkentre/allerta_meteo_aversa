@@ -8,3 +8,9 @@ workers_dev = false
 
 [triggers]
 crons = ["*/30 * * * *"]
+
+# Log persistenti (Workers & Pages > allerta-meteo-cron > Logs): servono per
+# vedere le esecuzioni fallite (token mancante, alert.json vecchio).
+# Dichiarati qui perché ogni deploy applica questa configurazione.
+[observability]
+enabled = true
