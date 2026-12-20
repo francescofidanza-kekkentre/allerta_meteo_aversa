@@ -649,13 +649,35 @@
       }
     }
 
+    // alert.json viene letto da GitHub, dove il workflow lo aggiorna ogni 30 minuti:
+    // Cloudflare Pages non rifà più una build a ogni aggiornamento (limite di build
+    // mensili). La copia sul sito è solo una riserva e può essere vecchia: in quel
+    // caso compare l'avviso "dati non aggiornati" (updated_at_iso).
+    const ALERT_SOURCES = [
+      'https://raw.githubusercontent.com/francescofidanza-kekkentre/allerta_meteo_aversa/main/alert.json',
+      // Branch "iphone": la copia di questo branch non viene mai aggiornata,
+      // come riserva si usa quella del sito principale.
+      'https://allerta-meteo-aversa.pages.dev/alert.json'
+    ];
+
+    async function fetchAlertData() {
+      let ultimoErrore;
+      for (const url of ALERT_SOURCES) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status} da ${url}`);
+          return await res.json();
+        } catch (err) {
+          ultimoErrore = err;
+          console.warn('alert.json non disponibile da', url, err);
+        }
+      }
+      throw ultimoErrore;
+    }
+
     async function loadAllData() {
       try {
-        // Branch "iphone": alert.json viene aggiornato solo su main, quindi lo si
-        // legge dal sito di produzione (che risponde con CORS "*").
-        const resAlert = await fetch('https://allerta-meteo-aversa.pages.dev/alert.json', { cache: 'no-store' });
-        if (!resAlert.ok) throw new Error(`HTTP ${resAlert.status}`);
-        const alertData = await resAlert.json();
+        const alertData = await fetchAlertData();
         renderAlertUI(alertData);
         alertLoaded = true;
       } catch (err) {
