@@ -1,5 +1,5 @@
 // Strategia "network-first": il frontend viene sempre scaricato dalla rete
-// (riconvalidando la cache HTTP di GitHub Pages) e la cache locale serve solo
+// (riconvalidando la cache HTTP di Cloudflare Pages) e la cache locale serve solo
 // come ripiego offline. Non serve più cambiare CACHE_NAME a ogni modifica.
 const CACHE_NAME = 'aversa-meteo-shell';
 const ASSETS_TO_CACHE = [
