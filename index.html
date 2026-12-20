@@ -471,6 +471,34 @@
     let tempChartInstance = null;
     let deferredPrompt = null;
     let selectedHour = null; // null = orario corrente
+    // Istanti (ms) delle 24 ore del grafico, da Open-Meteo (timeformat=unixtime).
+    let chartTimes = [];
+
+    // Orari sempre in ora italiana, qualunque sia il fuso del telefono:
+    // i dati e le allerte riguardano Aversa.
+    const FUSO = 'Europe/Rome';
+    const FORMATO_ORA = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const FORMATO_GIORNO = new Intl.DateTimeFormat('it-IT', { timeZone: FUSO, weekday: 'short', day: 'numeric', month: 'short' });
+    const oraItaliana = (ms) => FORMATO_ORA.format(ms);
+    const giornoItaliano = (ms) => FORMATO_GIORNO.format(ms).toUpperCase();
+
+    // Posizione di "adesso" tra gli orari del grafico: indice dell'ora corrente
+    // e frazione verso l'ora successiva (null se adesso è fuori dal grafico).
+    function posizioneAdesso(tempi = chartTimes, adesso = Date.now()) {
+      for (let i = 0; i < tempi.length; i++) {
+        const fine = i + 1 < tempi.length ? tempi[i + 1] : tempi[i] + 3600000;
+        if (adesso >= tempi[i] && adesso < fine) {
+          return { indice: i, frazione: (adesso - tempi[i]) / (fine - tempi[i]) };
+        }
+      }
+      return null;
+    }
+
+    function sliderSuAdesso() {
+      if (!dom.hourSlider) return;
+      const pos = posizioneAdesso();
+      dom.hourSlider.value = pos ? pos.indice : 0;
+    }
     let isRefreshing = false;
     let lastDataLoad = 0;
 
@@ -496,9 +524,9 @@
           tempVal = chart.data.datasets[0].data[idx];
           displayLabel = chart.data.labels[idx];
         } else {
-          const now = new Date();
-          const currentHour = now.getHours();
-          const currentMinute = now.getMinutes();
+          const pos = posizioneAdesso();
+          if (!pos) return;
+          const currentHour = pos.indice;
           if (!meta.data[currentHour]) return;
 
           const currentPoint = meta.data[currentHour];
@@ -510,7 +538,7 @@
 
           if (currentHour < 23 && meta.data[currentHour + 1]) {
             const nextPoint = meta.data[currentHour + 1];
-            const minuteRatio = currentMinute / 60;
+            const minuteRatio = pos.frazione;
             xPixel += (nextPoint.x - currentPoint.x) * minuteRatio;
             yPixel += (nextPoint.y - currentPoint.y) * minuteRatio;
           }
@@ -582,9 +610,7 @@
       if (tempChartInstance) {
         tempChartInstance.draw();
       }
-      if (dom.hourSlider) {
-        dom.hourSlider.value = new Date().getHours();
-      }
+      sliderSuAdesso();
     }
 
     // -------------------------------------------------------------
@@ -686,7 +712,7 @@
       }
 
       try {
-        const urlMeteo = 'https://api.open-meteo.com/v1/forecast?latitude=40.9731&longitude=14.2043&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FRome&forecast_days=3';
+        const urlMeteo = 'https://api.open-meteo.com/v1/forecast?latitude=40.9731&longitude=14.2043&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FRome&forecast_days=3&timeformat=unixtime';
         const resMeteo = await fetch(urlMeteo, { cache: 'no-store' });
         if (resMeteo.ok) {
           const meteoData = await resMeteo.json();
@@ -706,6 +732,17 @@
       dom.alertBadge.textContent = theme.badge;
       dom.alertBadge.className = theme.badgeClass;
       dom.alertIcon.textContent = theme.icon;
+    }
+
+    const DOMINI_COMUNE = ['aversa.nuvolapalitalsoft.it', 'comune.aversa.ce.it'];
+    function linkComune(url) {
+      try {
+        const u = new URL(url);
+        const host = u.hostname.toLowerCase();
+        return u.protocol === 'https:' && DOMINI_COMUNE.some((d) => host === d || host.endsWith('.' + d)) ? u.href : null;
+      } catch (e) {
+        return null;
+      }
     }
 
     function setSchoolsUnknown() {
@@ -789,8 +826,9 @@
       const notice = data.schools_notice;
       if ((data.schools_closed === true || chiuseDomani) && notice && notice.text) {
         dom.schoolNotice.textContent = notice.text;
-        // Solo link https: un indirizzo relativo o di altro tipo non viene reso cliccabile.
-        const url = typeof notice.url === 'string' && /^https:\/\//i.test(notice.url) ? notice.url : null;
+        // Solo link https ai siti del Comune (albo pretorio e sito istituzionale):
+        // qualunque altro indirizzo non viene reso cliccabile.
+        const url = linkComune(notice.url);
         if (url) dom.schoolNotice.href = url; else dom.schoolNotice.removeAttribute('href');
         dom.schoolNotice.classList.remove('hidden');
       } else {
@@ -850,16 +888,16 @@
       dom.bottomMinMax.textContent =
         `${formatta(daily.temperature_2m_min?.[0], 0, '°')} / ${formatta(daily.temperature_2m_max?.[0], 0, '°')}`;
 
-      // Sincronizza lo slider sull'ora corrente
-      if (dom.hourSlider) {
-        dom.hourSlider.value = new Date().getHours();
-      }
-
-      // Grafico prime 24 ore (Oggi)
+      // Grafico prime 24 ore (oggi, da mezzanotte ora italiana), con gli orari
+      // reali della risposta (timestamp Unix) mostrati in ora italiana.
       // Ore senza dato = null: Chart.js lascia un buco invece di disegnare 0°.
       const temperatureOrarie = Array.isArray(data?.hourly?.temperature_2m) ? data.hourly.temperature_2m : [];
-      const hourlyTemps = Array.from({ length: 24 }, (_, i) => numero(temperatureOrarie[i]));
-      const hoursLabels = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
+      const orari = Array.isArray(data?.hourly?.time) ? data.hourly.time : [];
+      chartTimes = orari.slice(0, 24).map((t) => numero(t)).filter((t) => t !== null).map((t) => t * 1000);
+      const hourlyTemps = chartTimes.map((_, i) => numero(temperatureOrarie[i]));
+      const hoursLabels = chartTimes.map(oraItaliana);
+      if (dom.hourSlider) dom.hourSlider.max = String(Math.max(chartTimes.length - 1, 0));
+      sliderSuAdesso();
 
       const ctx = dom.tempChartCanvas.getContext('2d');
       if (tempChartInstance) {
@@ -911,15 +949,11 @@
       dom.forecastContainer.innerHTML = '';
       if (!hourly || !hourly.time) return;
 
-      const now = new Date();
-      let startIndex = 0;
-      for (let i = 0; i < hourly.time.length; i++) {
-        const itemDate = new Date(hourly.time[i]);
-        if (itemDate >= new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours())) {
-          startIndex = i;
-          break;
-        }
-      }
+      // Dall'ora in corso: la prima ora che non è ancora finita.
+      const adesso = Date.now();
+      const tempi = hourly.time.map((t) => (numero(t) === null ? null : t * 1000));
+      let startIndex = tempi.findIndex((t) => t !== null && t + 3600000 > adesso);
+      if (startIndex < 0) startIndex = tempi.length;
 
       const totalHoursToShow = 36;
       const endIndex = Math.min(hourly.time.length, startIndex + totalHoursToShow);
@@ -928,9 +962,9 @@
       const fragment = document.createDocumentFragment();
 
       for (let i = startIndex; i < endIndex; i++) {
-        const dateObj = new Date(hourly.time[i]);
-        const dayName = dateObj.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
-        const hourStr = dateObj.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        if (tempi[i] === null) continue;
+        const dayName = giornoItaliano(tempi[i]);
+        const hourStr = oraItaliana(tempi[i]);
 
         const info = getWmoWeatherDetails(hourly.weather_code?.[i]);
         // Solo numeri o "—" nell'HTML qui sotto: un dato malformato non diventa 0
@@ -997,6 +1031,14 @@
     // Ultimo caricamento dei dati: tornando in primo piano dopo un po' si ricaricano
     // allerte e meteo, così un'app lasciata in background non mostra dati di ieri.
     const DATA_RELOAD_AFTER_MS = 5 * 60 * 1000;
+    // Con l'app aperta e visibile a lungo, i dati si ricaricano da soli ogni 15 minuti.
+    const DATA_RELOAD_INTERVAL_MS = 15 * 60 * 1000;
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && !dom.appCard.classList.contains('hidden')
+          && Date.now() - lastDataLoad >= DATA_RELOAD_INTERVAL_MS) {
+        refreshApp();
+      }
+    }, 60 * 1000);
 
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState !== 'visible') return;
