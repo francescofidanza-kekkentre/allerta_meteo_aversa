@@ -39,31 +39,60 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-function fetchWithTimeout(request) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT_MS);
-    // Si usa l'URL: una Request di tipo "navigate" non accetta opzioni aggiuntive.
-    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(
-      (response) => { clearTimeout(timer); resolve(response); },
-      (err) => { clearTimeout(timer); reject(err); }
-    );
-  });
+// Copia in cache della richiesta (per le pagine, in mancanza: index.html).
+async function cachedCopy(cache, request) {
+  return (await cache.match(request, { ignoreSearch: true }))
+    || (request.mode === 'navigate' ? cache.match('./index.html') : undefined);
 }
 
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetchWithTimeout(request);
-    if (response.ok) {
-      cache.put(request, response.clone());
+function timeout(ms) {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+}
+
+// Prima la rete, la cache solo se la rete è lenta, assente o in errore.
+// La richiesta di rete non viene abbandonata dopo il timeout: quando arriva,
+// aggiorna comunque la cache, così la versione nuova è pronta al prossimo avvio.
+function networkFirst(event) {
+  const { request } = event;
+
+  // Tiene vivo il service worker finché la copia nuova non è salvata in cache
+  // (va registrato subito, durante l'evento: più tardi non è consentito).
+  let aggiornamentoFinito;
+  event.waitUntil(new Promise((resolve) => { aggiornamentoFinito = resolve; }));
+
+  // Si usa l'URL: una Request di tipo "navigate" non accetta opzioni aggiuntive.
+  const network = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(
+    (response) => {
+      if (response.ok) {
+        const copia = response.clone();  // prima che la pagina legga il corpo
+        caches.open(CACHE_NAME)
+          .then((cache) => cache.put(request, copia))
+          .catch(() => {})
+          .finally(aggiornamentoFinito);
+      } else {
+        aggiornamentoFinito();
+      }
+      return response;
+    },
+    (err) => { aggiornamentoFinito(); throw err; }
+  );
+
+  return (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]);
+      // Errore temporaneo del server: meglio la copia funzionante, se c'è.
+      if (response.status >= 500) {
+        return (await cachedCopy(cache, request)) || response;
+      }
+      return response;
+    } catch (err) {
+      const cached = await cachedCopy(cache, request);
+      if (cached) return cached;
+      // Nessuna copia (es. primo avvio su rete lenta): si aspetta la rete.
+      return network;
     }
-    return response;
-  } catch (err) {
-    const cached = await cache.match(request, { ignoreSearch: true })
-      || (request.mode === 'navigate' && await cache.match('./index.html'));
-    if (cached) return cached;
-    throw err;
-  }
+  })();
 }
 
 self.addEventListener('fetch', (event) => {
@@ -78,7 +107,7 @@ self.addEventListener('fetch', (event) => {
 
   // File dell'app (stesso dominio): prima la rete, cache solo offline
   if (new URL(request.url).origin === self.location.origin) {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkFirst(event));
   }
   // Risorse esterne (CDN Tailwind/Chart.js, icone): gestite dal browser
 });
