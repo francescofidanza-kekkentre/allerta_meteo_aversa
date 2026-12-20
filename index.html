@@ -505,6 +505,8 @@
           xPixel = currentPoint.x;
           yPixel = currentPoint.y;
           tempVal = chart.data.datasets[0].data[currentHour];
+          // Ora corrente senza dato: nessun pallino da posizionare.
+          if (!Number.isFinite(currentPoint.y) || numero(tempVal) === null) return;
 
           if (currentHour < 23 && meta.data[currentHour + 1]) {
             const nextPoint = meta.data[currentHour + 1];
@@ -536,8 +538,9 @@
         ctx.stroke();
 
         // Tooltip temperatura puntuale su drag dello slider
-        if (selectedHour !== null && tempVal !== undefined) {
-          const text = `${displayLabel} - ${tempVal.toFixed(1)}°C`;
+        if (!Number.isFinite(yPixel)) yPixel = (yAxis.top + yAxis.bottom) / 2;  // ora senza dato
+        if (selectedHour !== null) {
+          const text = `${displayLabel} - ${formatta(tempVal, 1, '°C')}`;
           ctx.font = 'bold 11px sans-serif';
           const textWidth = ctx.measureText(text).width;
 
@@ -793,24 +796,37 @@
     // -------------------------------------------------------------
     // 5. RENDERING METEO & GRAFICO TEMPERATURE
     // -------------------------------------------------------------
+    // Valori numerici da Open-Meteo: un dato assente (null, undefined, stringa…)
+    // non deve diventare 0 né bloccare la pagina, ma mostrarsi come "—".
+    const DATO_MANCANTE = '—';
+    function numero(valore) {
+      return typeof valore === 'number' && Number.isFinite(valore) ? valore : null;
+    }
+    function formatta(valore, decimali = 0, unita = '') {
+      const n = numero(valore);
+      if (n === null) return DATO_MANCANTE;
+      const testo = n.toFixed(decimali);
+      // -0.4 arrotondato darebbe "-0"
+      return `${/^-0(\.0+)?$/.test(testo) ? testo.slice(1) : testo}${unita}`;
+    }
+
     function renderWeatherUI(data) {
-      const current = data.current;
-      const daily = data.daily;
+      const current = data?.current || {};
+      const daily = data?.daily || {};
       const weatherInfo = getWmoWeatherDetails(current.weather_code);
 
       // Valore centrale grande
-      dom.currentTemp.textContent = `${current.temperature_2m.toFixed(1)}°C`;
+      dom.currentTemp.textContent = formatta(current.temperature_2m, 1, '°C');
       dom.weatherDesc.textContent = weatherInfo.desc;
 
       // Riquadro Blu: Vento e Pioggia
-      dom.blueWind.textContent = `${Math.round(current.wind_speed_10m)} km/h`;
-      dom.blueRain.textContent = `${daily?.precipitation_sum?.[0] ?? 0} mm`;
+      dom.blueWind.textContent = formatta(current.wind_speed_10m, 0, ' km/h');
+      dom.blueRain.textContent = formatta(daily.precipitation_sum?.[0], 1, ' mm');
 
       // Statistiche inferiori: Umidità e Min/Max
-      const minTemp = daily?.temperature_2m_min?.[0] !== undefined ? Math.round(daily.temperature_2m_min[0]) : '--';
-      const maxTemp = daily?.temperature_2m_max?.[0] !== undefined ? Math.round(daily.temperature_2m_max[0]) : '--';
-      dom.bottomHumidity.textContent = `${current.relative_humidity_2m} %`;
-      dom.bottomMinMax.textContent = `${minTemp}° / ${maxTemp}°`;
+      dom.bottomHumidity.textContent = formatta(current.relative_humidity_2m, 0, ' %');
+      dom.bottomMinMax.textContent =
+        `${formatta(daily.temperature_2m_min?.[0], 0, '°')} / ${formatta(daily.temperature_2m_max?.[0], 0, '°')}`;
 
       // Sincronizza lo slider sull'ora corrente
       if (dom.hourSlider) {
@@ -818,7 +834,9 @@
       }
 
       // Grafico prime 24 ore (Oggi)
-      const hourlyTemps = data.hourly.temperature_2m.slice(0, 24);
+      // Ore senza dato = null: Chart.js lascia un buco invece di disegnare 0°.
+      const temperatureOrarie = Array.isArray(data?.hourly?.temperature_2m) ? data.hourly.temperature_2m : [];
+      const hourlyTemps = Array.from({ length: 24 }, (_, i) => numero(temperatureOrarie[i]));
       const hoursLabels = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
 
       const ctx = dom.tempChartCanvas.getContext('2d');
@@ -892,10 +910,13 @@
         const dayName = dateObj.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
         const hourStr = dateObj.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-        const info = getWmoWeatherDetails(hourly.weather_code[i]);
-        const temp = Math.round(hourly.temperature_2m[i]);
-        const pop = hourly.precipitation_probability ? hourly.precipitation_probability[i] : 0;
-        const wind = hourly.wind_speed_10m ? Math.round(hourly.wind_speed_10m[i]) : 0;
+        const info = getWmoWeatherDetails(hourly.weather_code?.[i]);
+        // Solo numeri o "—" nell'HTML qui sotto: un dato malformato non diventa 0
+        // né può inserire markup nella pagina.
+        const temp = formatta(hourly.temperature_2m?.[i], 0, '°');
+        const popNum = numero(hourly.precipitation_probability?.[i]);
+        const pop = popNum === null ? DATO_MANCANTE : `${Math.round(Math.min(Math.max(popNum, 0), 100))}%`;
+        const wind = formatta(hourly.wind_speed_10m?.[i], 0, ' km/h');
 
         if (dayName !== currentDayGroup) {
           currentDayGroup = dayName;
@@ -916,9 +937,9 @@
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-slate-400 text-[11px] w-[3.75rem] text-right whitespace-nowrap">💨 ${wind} km/h</span>
-            <span class="text-[11px] w-10 text-right whitespace-nowrap ${pop > 0 ? 'text-sky-600 font-semibold' : 'text-slate-300'}">💧 ${pop}%</span>
-            <span class="font-bold text-slate-800 text-sm w-8 text-right">${temp}°</span>
+            <span class="text-slate-400 text-[11px] w-[3.75rem] text-right whitespace-nowrap">💨 ${wind}</span>
+            <span class="text-[11px] w-10 text-right whitespace-nowrap ${popNum > 0 ? 'text-sky-600 font-semibold' : 'text-slate-300'}">💧 ${pop}</span>
+            <span class="font-bold text-slate-800 text-sm w-8 text-right">${temp}</span>
           </div>
         `;
         fragment.appendChild(row);
