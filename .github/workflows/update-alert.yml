@@ -47,5 +47,13 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add alert.json
           git commit -m "Automated update of alert.json" || exit 0
-          git pull --rebase
-          git push
+          # alert.json viene rigenerato da zero a ogni esecuzione: se un'altra
+          # esecuzione ha pushato nel frattempo, in caso di conflitto vince la
+          # versione appena calcolata (-X theirs, durante il rebase "theirs" è
+          # il nostro commit). Si riprova qualche volta se il push viene rifiutato.
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          exit 1
