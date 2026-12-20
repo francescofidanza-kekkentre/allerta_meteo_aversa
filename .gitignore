@@ -6,3 +6,7 @@ android/*
 !android/twa-manifest.json
 node_modules/
 .DS_Store
+
+# File locali di wrangler dev (worker/)
+.wrangler/
+__pycache__/
