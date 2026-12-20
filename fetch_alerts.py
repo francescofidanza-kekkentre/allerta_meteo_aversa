@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 import requests
@@ -332,68 +333,172 @@ MESI = {
     "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6,
     "luglio": 7, "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
 }
-# Un atto riguarda la chiusura generale delle scuole se cita le scuole, una
-# chiusura/sospensione e un ambito generale (tutte le scuole o motivo meteo).
-RE_SCUOLE = re.compile(r"scuol|scolastic|didattic|istitut\w* comprensiv")
-RE_CHIUSURA = re.compile(r"chius|sospension|sospes|interruzion")
-RE_AMBITO = re.compile(
-    r"ogni ordine|tutte le scuole|tutti gli istituti|tutti i plessi|intero territorio"
-    r"|territorio comunale|allerta|meteo|maltempo|avvers|precipitazion|vento|neve"
-    r"|protezione civile"
+_MESE = "(?:" + "|".join(MESI) + ")"
+_DATA = r"\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{1,2}\s+" + _MESE + r"(?:\s+\d{4})?"
+
+# Un atto riguarda le scuole se cita una chiusura/sospensione delle scuole o
+# delle attività didattiche (entro poche parole: "chiusura di tutte le scuole",
+# "sospensione delle attività didattiche", "scuole chiuse").
+_OGGETTO_SCUOLA = r"(?:scuol|istitut|plessi|plesso|attivit\w*\s+didattic|didattic|lezioni)"
+RE_CHIUSURA_SCUOLE = re.compile(
+    r"(?:chius\w*|sospension\w*|sospes\w*|interruzion\w*)(?:\s+[\w'’]+){0,5}?\s+" + _OGGETTO_SCUOLA
+    + r"|" + _OGGETTO_SCUOLA + r"\w*(?:\s+[\w'’]+){0,3}?\s+(?:chius\w*|sospes\w*)"
 )
-# Ordinanze di viabilità ("Via X: chiusura al traffico presso il plesso scolastico")
-RE_VIABILITA = re.compile(r"circolazione|\bsosta\b|viabilit|traffico")
+# Chiusura "al traffico" presso una scuola: è viabilità, non chiusura delle scuole.
+RE_VIABILITA = re.compile(r"traffico|circolazione|\bsosta\b|viabilit|transito|veicolar")
+# Ambito generale esplicito.
+RE_TUTTE = re.compile(
+    r"ogni ordine|tutte le scuole|tutti gli istituti|tutti i plessi|intero territorio"
+    r"|territorio comunale|tutte le istituzioni scolastiche|scuole cittadine|scuole comunali"
+    r"|scuole di ogni|scuole pubbliche e private|scuole del comune|scuole di aversa"
+)
+# Indizi di una chiusura parziale (una scuola, un plesso, una sede).
+RE_PARZIALE = re.compile(
+    r"\b(?:della|alla|nella|la)\s+scuola\b|\b(?:il|del|al|nel)\s+plesso\b|\bplesso\b"
+    r"|\b(?:dell'|dell’|l'|l’)istituto\b|\bdel\s+liceo\b|\bsede\b|\bsingol"
+    r"|\bi\.?\s?c\.?\s|\bcircolo didattico\b"
+)
+# Motivo meteo/emergenza: con "le scuole" al plurale indica una chiusura cittadina.
+RE_MOTIVO_GENERALE = re.compile(
+    r"allerta|meteo|maltempo|avvers|precipitazion|vento|neve|protezione civile|emergenz"
+)
+# Revoca vera: "fino a revoca", "salvo revoca" ecc. NON sono revoche.
+RE_FALSA_REVOCA = re.compile(r"(?:fino|sino|salvo|sino)\s+a(?:lla)?\s+(?:nuova\s+)?revoc\w*|salvo\s+revoc\w*")
+RE_REVOCA = re.compile(r"revoc\w*|riapertura|riapr\w+")
+RE_FINO_A_REVOCA = re.compile(
+    r"(?:fino|sino)\s+a(?:lla)?\s+(?:revoc\w*|nuov\w+\s+(?:disposizion|comunicazion|ordinanz)\w*|divers\w+\s+disposizion\w*)"
+)
+# "n. 123 del 19/12/2026", "ordinanza del 19 dicembre": data dell'atto, non di efficacia.
+RE_DATA_ATTO = re.compile(
+    r"(?:\b(?:n\.?|nr\.?|numero|prot\.?)\s*\d+(?:\s*/\s*\d+)?\s+|\bordinanza\s+(?:sindacale\s+)?)"
+    r"(?:del(?:l['’])?|in data)\s+(?:" + _DATA + r")"
+)
+RE_NUMERI_ATTO = re.compile(r"\b(?:n\.?|nr\.?|numero)\s*(\d+)")
+# Durata massima di una chiusura "fino a revoca" senza revoca trovata.
+GIORNI_MAX_FINO_A_REVOCA = 14
 
 
-def _date_nel_testo(testo, riferimento):
-    """Estrae le date citate nel testo ("12 novembre 2026", "11 e 12 novembre", "12/11/2026")."""
+def _data(g, m, a, riferimento):
+    anno = int(a) if a else riferimento.year
+    try:
+        d = datetime(anno, int(m), int(g)).date()
+    except ValueError:
+        return None
+    if not a and (d - riferimento).days < -180:  # es. atto di dicembre per gennaio
+        d = d.replace(year=d.year + 1)
+    return d
+
+
+def _date_singole(testo, riferimento):
+    """Date citate nel testo: "12/11/2026", "12 novembre", "11 e 12 novembre"."""
     date = []
     for g, m, a in re.findall(r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b", testo):
-        try:
-            date.append(datetime(int(a), int(m), int(g)).date())
-        except ValueError:
-            pass
-    pattern_mese = (
-        r"((?:\d{1,2}\s*(?:,|e|ed|-|al|/)?\s*)+)(" + "|".join(MESI) + r")(?:\s+(\d{4}))?"
-    )
+        d = _data(g, m, a, riferimento)
+        if d:
+            date.append(d)
+    pattern_mese = r"((?:\b\d{1,2}\s*(?:,|e|ed|/)?\s*)+)(" + "|".join(MESI) + r")(?:\s+(\d{4}))?"
     for giorni, mese, anno in re.findall(pattern_mese, testo):
         for g in re.findall(r"\d{1,2}", giorni):
-            anno_val = int(anno) if anno else riferimento.year
-            try:
-                d = datetime(anno_val, MESI[mese], int(g)).date()
-            except ValueError:
-                continue
-            if not anno and (d - riferimento).days < -180:  # es. atto di dicembre per gennaio
-                d = d.replace(year=d.year + 1)
-            date.append(d)
+            d = _data(g, MESI[mese], anno, riferimento)
+            if d:
+                date.append(d)
     return date
 
 
-def _valuta_atto(testo, data_atto, oggi):
-    """Restituisce "chiusura", "revoca" o None per un atto, considerando le sue date.
+def _giorni_di_efficacia(testo, data_atto):
+    """Giorni in cui l'atto ha effetto, dal solo testo dell'oggetto.
 
-    Se l'atto cita delle date, conta solo se il periodo tocca oggi o domani;
-    altrimenti vale solo se emesso oggi o ieri.
+    Restituisce (giorni, aperto): `giorni` è l'insieme delle date citate, con i
+    periodi "dal X al Y" espansi; `aperto` è la data da cui vale una chiusura
+    "fino a revoca" (o None). La data dell'atto ("n. 12 del 19/12") è esclusa.
     """
-    t = testo.lower()
-    if not (RE_SCUOLE.search(t) and RE_CHIUSURA.search(t)) or RE_VIABILITA.search(t):
-        return None
-    if "revoc" in t:
-        return "revoca" if (oggi - data_atto).days <= 2 else None
-    if not RE_AMBITO.search(t):
-        return None
+    t = RE_DATA_ATTO.sub(" ", testo)
+    giorni = set()
+    # Periodi espliciti: "dal 21 al 23 dicembre", "dal 21/12/2026 al 23/12/2026", "dal 30 dicembre al 2 gennaio"
+    pattern_periodo = re.compile(
+        r"\bdal(?:l['’])?\s+(\d{1,2})(?:\s+(" + "|".join(MESI) + r")|[/.-](\d{1,2})[/.-](\d{4}))?(?:\s+(\d{4}))?"
+        r"\s+(?:al(?:l['’])?|a|fino\s+al(?:l['’])?|sino\s+al(?:l['’])?)\s+"
+        r"(\d{1,2})(?:\s+(" + "|".join(MESI) + r")|[/.-](\d{1,2})[/.-](\d{4}))(?:\s+(\d{4}))?"
+    )
+    for m in pattern_periodo.finditer(t):
+        g1, mese1, mm1, aa1, a1, g2, mese2, mm2, aa2, a2 = m.groups()
+        fine = _data(g2, MESI[mese2] if mese2 else mm2, aa2 or a2, data_atto)
+        if fine is None:
+            continue
+        anno_esplicito = aa1 or a1
+        inizio = _data(g1, MESI[mese1] if mese1 else (mm1 or fine.month), anno_esplicito or fine.year, data_atto)
+        if inizio is not None and inizio > fine and not anno_esplicito:
+            # "dal 30 dicembre al 2 gennaio": l'inizio è nell'anno precedente alla fine
+            inizio = _data(inizio.day, inizio.month, inizio.year - 1, data_atto)
+        if inizio is None or inizio > fine:
+            continue
+        if (fine - inizio).days <= 31:
+            giorni.update(inizio + timedelta(days=i) for i in range((fine - inizio).days + 1))
+        t = t.replace(m.group(0), " ")
+    giorni.update(_date_singole(t, data_atto))
 
-    date = _date_nel_testo(t, data_atto)
-    if date:
-        domani = oggi + timedelta(days=1)
-        attivo = min(date) <= domani and max(date) >= oggi
+    aperto = None
+    if RE_FINO_A_REVOCA.search(t):
+        aperto = min(giorni) if giorni else data_atto
+    return giorni, aperto
+
+
+def _riguarda_chiusura_scuole(t):
+    """True se il testo dispone la chiusura/sospensione di scuole (non al traffico)."""
+    for m in RE_CHIUSURA_SCUOLE.finditer(t):
+        if not RE_VIABILITA.search(m.group(0)):
+            return True
+    return False
+
+
+def _ambito_generale(t):
+    """True se la chiusura riguarda tutte le scuole della città."""
+    if RE_TUTTE.search(t):
+        return True
+    if RE_PARZIALE.search(t):
+        return False
+    # "chiusura delle scuole per allerta meteo": plurale + motivo generale
+    return bool(re.search(r"\bscuole\b|attivit\w*\s+didattich", t) and RE_MOTIVO_GENERALE.search(t))
+
+
+def _valuta_atto(oggetto, data_atto, oggi):
+    """Classifica un atto: dict con "tipo" ("chiusura" o "revoca"), "oggi",
+    "domani", "generale", "numeri"; None se l'atto non riguarda le scuole.
+
+    `oggetto` è il solo testo dell'atto (senza tipo, numero e data dell'albo).
+    """
+    t = oggetto.lower()
+    if not _riguarda_chiusura_scuole(t):
+        return None
+    domani = oggi + timedelta(days=1)
+    generale = _ambito_generale(t)
+    numeri = set(RE_NUMERI_ATTO.findall(t))
+
+    senza_false_revoche = RE_FALSA_REVOCA.sub(" ", t)
+    if RE_REVOCA.search(senza_false_revoche):
+        recente = 0 <= (oggi - data_atto).days <= 2
+        return {"tipo": "revoca", "recente": recente, "generale": generale, "numeri": numeri}
+
+    giorni, aperto = _giorni_di_efficacia(t, data_atto)
+    if aperto is not None:
+        fine = aperto + timedelta(days=GIORNI_MAX_FINO_A_REVOCA)
+        attivo_oggi = aperto <= oggi <= fine
+        attivo_domani = aperto <= domani <= fine
+    elif giorni:
+        attivo_oggi = oggi in giorni
+        attivo_domani = domani in giorni
     else:
-        attivo = 0 <= (oggi - data_atto).days <= 1
-    return "chiusura" if attivo else None
+        # Nessuna data: vale solo se emesso oggi o ieri (per il giorno stesso).
+        attivo_oggi = 0 <= (oggi - data_atto).days <= 1
+        attivo_domani = False
+    return {
+        "tipo": "chiusura", "oggi": attivo_oggi, "domani": attivo_domani,
+        "generale": generale, "numeri": numeri,
+    }
 
 
 def _atti_albo_pretorio(headers):
-    """Atti in pubblicazione sull'albo pretorio: (testo, data atto, link)."""
+    """Atti in pubblicazione sull'albo pretorio: (testo mostrato, oggetto, data atto, link, numero)."""
     # Connessione breve: l'albo non risponde dagli IP esteri (es. runner GitHub)
     resp = requests.get(ALBO_URL, headers=headers, timeout=(8, 30))
     resp.raise_for_status()
@@ -414,43 +519,86 @@ def _atti_albo_pretorio(headers):
         link = riga.find("a", href=True)
         atti.append((
             f"{tipo} n. {numero} del {data_str}: {oggetto}",
+            oggetto,
             data_atto,
-            link["href"] if link else ALBO_URL,
+            urljoin(ALBO_URL, link["href"]) if link else ALBO_URL,
+            re.sub(r"\D", "", numero.split("/")[0]) or None,
         ))
     return atti
 
 
 def _feed_sito_comune(url, headers):
-    """Elementi di un feed RSS del sito del Comune: (titolo + estratto, data, link)."""
+    """Elementi di un feed RSS del sito del Comune: (testo mostrato, testo, data, link, None)."""
     resp = requests.get(url, headers=headers, timeout=30)
     resp.raise_for_status()
     soup = BeautifulSoup(resp.content, "xml")
+    # Una pagina HTML (es. manutenzione) con HTTP 200 non è un feed valido.
+    if soup.find("rss") is None or soup.find("channel") is None:
+        raise ValueError("la risposta non è un feed RSS")
     notizie = []
     for item in soup.find_all("item"):
         if not (item.title and item.pubDate):
             continue
         estratto = BeautifulSoup(item.description.text, "lxml").get_text(" ", strip=True) if item.description else ""
         data = parsedate_to_datetime(item.pubDate.text).astimezone(ROME).date()
+        titolo = item.title.text.strip()
         notizie.append((
-            f"{item.title.text.strip()} - {estratto}",
+            titolo,
+            f"{titolo} - {estratto}",
             data,
             item.link.text.strip() if item.link else url,
+            None,
         ))
     return notizie
+
+
+def _stato_scuole(atti, oggi):
+    """Decide lo stato delle scuole dagli atti letti.
+
+    Restituisce (chiuse_oggi, chiuse_domani, avviso). Contano solo le chiusure
+    generali; una revoca annulla una chiusura se ne cita il numero, oppure se è
+    generale e successiva (o dello stesso giorno).
+    """
+    chiusure, revoche = [], []
+    for mostrato, oggetto, data_atto, link, numero in atti:
+        esito = _valuta_atto(oggetto, data_atto, oggi)
+        if esito is None:
+            continue
+        voce = (data_atto, mostrato, link, numero, esito)
+        if esito["tipo"] == "chiusura" and esito["generale"] and (esito["oggi"] or esito["domani"]):
+            chiusure.append(voce)
+        elif esito["tipo"] == "revoca" and esito["recente"]:
+            revoche.append(voce)
+
+    def revocata(chiusura):
+        data_c, _, _, numero_c, _ = chiusura
+        for data_r, testo_r, _, _, esito_r in revoche:
+            if numero_c and numero_c in esito_r["numeri"]:
+                print(f"🏫 Chiusura revocata: {testo_r}")
+                return True
+            if esito_r["generale"] and not esito_r["numeri"] and data_r >= data_c:
+                print(f"🏫 Chiusura revocata: {testo_r}")
+                return True
+        return False
+
+    valide = [c for c in chiusure if not revocata(c)]
+    if not valide:
+        return False, False, None
+    chiuse_oggi = any(c[4]["oggi"] for c in valide)
+    chiuse_domani = any(c[4]["domani"] for c in valide)
+    # Avviso: l'atto più recente tra quelli che valgono per oggi (o, se nessuno, per domani)
+    pertinenti = [c for c in valide if c[4]["oggi"]] or valide
+    data_c, testo_c, link_c, _, _ = max(pertinenti, key=lambda c: c[0])
+    print(f"🏫 Chiusura scuole trovata (oggi: {chiuse_oggi}, domani: {chiuse_domani}): {testo_c}")
+    return chiuse_oggi, chiuse_domani, {"text": testo_c, "url": link_c}
 
 
 def check_aversa_school_status():
     """Verifica sulle fonti ufficiali del Comune se le scuole di Aversa sono chiuse.
 
-    Restituisce (chiuse, avviso) dove avviso è {"text", "url"} dell'atto trovato,
-    oppure None se nessuna fonte è raggiungibile (stato non determinabile).
+    Restituisce (chiuse_oggi, chiuse_domani, avviso) dove avviso è {"text", "url"}
+    dell'atto trovato, oppure None se nessuna fonte è leggibile.
     """
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-            " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        )
-    }
     oggi = datetime.now(ROME).date()
 
     atti, fonti_ok = [], 0
@@ -461,7 +609,7 @@ def check_aversa_school_status():
     )
     for nome, fonte in fonti:
         try:
-            risultati = fonte(headers)
+            risultati = fonte(BROWSER_HEADERS)
             print(f"🏫 {nome}: {len(risultati)} atti/notizie letti")
             atti.extend(risultati)
             fonti_ok += 1
@@ -469,32 +617,32 @@ def check_aversa_school_status():
             print(f"⚠️ Errore lettura {nome}: {e}")
     if fonti_ok == 0:
         return None
-
-    chiusure, revoche = [], []
-    for testo, data_atto, link in atti:
-        esito = _valuta_atto(testo, data_atto, oggi)
-        if esito == "chiusura":
-            chiusure.append((data_atto, testo, link))
-        elif esito == "revoca":
-            revoche.append((data_atto, testo, link))
-
-    if not chiusure:
-        return False, None
-    data_c, testo_c, link_c = max(chiusure, key=lambda x: x[0])
-    if revoche and max(revoche, key=lambda x: x[0])[0] >= data_c:
-        print(f"🏫 Chiusura revocata: {max(revoche, key=lambda x: x[0])[1]}")
-        return False, None
-    print(f"🏫 Chiusura scuole trovata: {testo_c}")
-    return True, {"text": testo_c, "url": link_c}
+    return _stato_scuole(atti, oggi)
 
 
-def _stato_scuole_precedente():
+# Se nessuna fonte del Comune è leggibile si riusa l'ultimo stato solo se
+# verificato da poco; altrimenti lo stato diventa "non disponibile" (null).
+SCUOLE_MAX_ETA = timedelta(hours=3)
+
+
+def _stato_scuole_precedente(adesso):
+    """(chiuse_oggi, chiuse_domani, avviso, verificato_il) dall'ultimo alert.json,
+    se verificato da meno di SCUOLE_MAX_ETA e nello stesso giorno; altrimenti stato ignoto."""
+    ignoto = (None, None, None, None)
     try:
         with open("alert.json", encoding="utf-8") as f:
             precedente = json.load(f)
-        return precedente.get("schools_closed", False), precedente.get("schools_notice")
-    except (OSError, ValueError):
-        return False, None
+        verificato = datetime.fromisoformat(precedente["schools_checked_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ignoto
+    if adesso - verificato > SCUOLE_MAX_ETA or verificato.date() != adesso.date():
+        return ignoto
+    return (
+        precedente.get("schools_closed"),
+        precedente.get("schools_closed_tomorrow"),
+        precedente.get("schools_notice"),
+        precedente["schools_checked_at"],
+    )
 
 
 def clean_weather_message(raw_message):
@@ -523,17 +671,22 @@ def fetch_and_update_alert():
     
     print(f"📡 STATO FINALE ALLERTA: {status}")
 
+    adesso = datetime.now(ROME)
     scuole = check_aversa_school_status()
     if scuole is None:
-        # Fonti del Comune non raggiungibili: mantieni l'ultimo stato noto.
-        print("⚠️ Stato scuole non verificabile: mantengo l'ultimo valore pubblicato.")
-        schools_closed, schools_notice = _stato_scuole_precedente()
+        # Fonti del Comune non raggiungibili: ultimo stato solo se recente, altrimenti ignoto.
+        schools_closed, schools_closed_tomorrow, schools_notice, schools_checked_at = (
+            _stato_scuole_precedente(adesso)
+        )
+        print("⚠️ Stato scuole non verificabile: "
+              + ("riuso l'ultimo stato recente." if schools_checked_at else "pubblico stato non disponibile."))
     else:
-        schools_closed, schools_notice = scuole
-    print(f"🏫 Scuole: {'CHIUSE' if schools_closed else 'APERTE'}")
+        schools_closed, schools_closed_tomorrow, schools_notice = scuole
+        schools_checked_at = adesso.isoformat(timespec="seconds")
+    etichetta = {True: "CHIUSE", False: "APERTE", None: "NON DISPONIBILE"}
+    print(f"🏫 Scuole oggi: {etichetta[schools_closed]}, domani: {etichetta[schools_closed_tomorrow]}")
 
     message = clean_weather_message(raw_message)
-    adesso = datetime.now(ROME)
 
     # Struttura dati completa inviata alla PWA tramite alert.json
     alert_data = {
@@ -547,8 +700,11 @@ def fetch_and_update_alert():
         "temp_max": weather_data["temp_max"],
         "temp_min": weather_data["temp_min"],
         "wind_speed": weather_data["wind_speed"],
+        # true/false, oppure null se nessuna fonte del Comune è leggibile
         "schools_closed": schools_closed,
+        "schools_closed_tomorrow": schools_closed_tomorrow,
         "schools_notice": schools_notice,
+        "schools_checked_at": schools_checked_at,
         "updated_at": adesso.strftime("%d/%m/%Y, %H:%M:%S"),
         # Per il controllo dell'età dei dati nell'app (dati vecchi = avviso)
         "updated_at_iso": adesso.isoformat(timespec="seconds"),
