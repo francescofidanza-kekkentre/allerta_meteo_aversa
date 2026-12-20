@@ -732,20 +732,25 @@
       renderStaleNotice(data);
       renderUpcomingAlert(data.upcoming_alert);
 
+      // schools_closed vale per oggi; schools_closed_tomorrow per il giorno dopo.
+      const chiuseDomani = data.schools_closed_tomorrow === true;
       if (data.schools_closed === true) {
-        dom.schoolStatus.textContent = 'CHIUSE';
+        dom.schoolStatus.textContent = chiuseDomani ? 'CHIUSE (anche domani)' : 'CHIUSE';
         dom.schoolStatus.className = 'font-black text-red-700';
       } else if (data.schools_closed === false) {
-        dom.schoolStatus.textContent = 'APERTE';
-        dom.schoolStatus.className = 'font-black text-emerald-900';
+        dom.schoolStatus.textContent = chiuseDomani ? 'APERTE · CHIUSE DOMANI' : 'APERTE';
+        dom.schoolStatus.className = chiuseDomani ? 'font-black text-red-700' : 'font-black text-emerald-900';
       } else {
         setSchoolsUnknown();
       }
 
-      // Avviso/ordinanza ufficiale del Comune
-      if (data.schools_closed && data.schools_notice && data.schools_notice.text) {
-        dom.schoolNotice.textContent = data.schools_notice.text;
-        dom.schoolNotice.href = data.schools_notice.url || '#';
+      // Avviso/ordinanza ufficiale del Comune (chiusura oggi o domani)
+      const notice = data.schools_notice;
+      if ((data.schools_closed === true || chiuseDomani) && notice && notice.text) {
+        dom.schoolNotice.textContent = notice.text;
+        // Solo link https: un indirizzo relativo o di altro tipo non viene reso cliccabile.
+        const url = typeof notice.url === 'string' && /^https:\/\//i.test(notice.url) ? notice.url : null;
+        if (url) dom.schoolNotice.href = url; else dom.schoolNotice.removeAttribute('href');
         dom.schoolNotice.classList.remove('hidden');
       } else {
         dom.schoolNotice.classList.add('hidden');
