@@ -333,6 +333,9 @@
     }
 
     function isLicenseValid() {
+      // Branch "iphone": nessun blocco, l'app è sempre accessibile (uso su iOS,
+      // dove l'app Google Play non esiste). Non unire questo branch in main.
+      return true;
       OBSOLETE_KEYS.forEach(key => {
         try { localStorage.removeItem(key); } catch (e) { /* storage non disponibile */ }
       });
@@ -596,7 +599,9 @@
 
     async function loadAllData() {
       try {
-        const resAlert = await fetch('./alert.json', { cache: 'no-store' });
+        // Branch "iphone": alert.json viene aggiornato solo su main, quindi lo si
+        // legge dal sito di produzione (che risponde con CORS "*").
+        const resAlert = await fetch('https://allerta-meteo-aversa.pages.dev/alert.json', { cache: 'no-store' });
         if (resAlert.ok) {
           const alertData = await resAlert.json();
           renderAlertUI(alertData);
