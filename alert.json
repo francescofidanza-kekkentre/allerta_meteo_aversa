@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Pioggia",
-  "temperature": 13.2,
+  "temperature": 13.1,
   "temp_max": 13.9,
   "temp_min": 9.9,
-  "wind_speed": 13.6,
+  "wind_speed": 11.8,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-21T01:18:58+01:00",
-  "updated_at": "21/12/2026, 01:18:58",
-  "updated_at_iso": "2026-12-21T01:18:58+01:00"
+  "schools_checked_at": "2026-12-21T01:30:32+01:00",
+  "updated_at": "21/12/2026, 01:30:32",
+  "updated_at_iso": "2026-12-21T01:30:32+01:00"
 }
