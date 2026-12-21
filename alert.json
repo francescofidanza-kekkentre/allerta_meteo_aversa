@@ -7,15 +7,15 @@
     "message": "Precipitazioni locali, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità. Valido dalle 18:00 - 21/12/2026 alle 18:00 - 22/12/2026.",
     "valid_from": "2026-12-21T18:00:00+01:00"
   },
-  "weather_summary": "Rovesci",
-  "temperature": 11.4,
+  "weather_summary": "Coperto",
+  "temperature": 11.5,
   "temp_max": 13.8,
-  "temp_min": 9.6,
-  "wind_speed": 7.4,
+  "temp_min": 9.7,
+  "wind_speed": 7.0,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-21T17:00:34+01:00",
-  "updated_at": "21/12/2026, 17:00:34",
-  "updated_at_iso": "2026-12-21T17:00:34+01:00"
+  "schools_checked_at": "2026-12-21T17:30:34+01:00",
+  "updated_at": "21/12/2026, 17:30:34",
+  "updated_at_iso": "2026-12-21T17:30:34+01:00"
 }
