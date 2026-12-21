@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Rovesci",
-  "temperature": 12.6,
-  "temp_max": 14.1,
-  "temp_min": 10.3,
-  "wind_speed": 9.0,
+  "temperature": 12.4,
+  "temp_max": 14.4,
+  "temp_min": 9.7,
+  "wind_speed": 8.6,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-21T06:30:31+01:00",
-  "updated_at": "21/12/2026, 06:30:31",
-  "updated_at_iso": "2026-12-21T06:30:31+01:00"
+  "schools_checked_at": "2026-12-21T07:00:29+01:00",
+  "updated_at": "21/12/2026, 07:00:29",
+  "updated_at_iso": "2026-12-21T07:00:29+01:00"
 }
