@@ -39,6 +39,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4 lxml
 
+      # Se i test falliscono il job si ferma qui: meglio un alert.json vecchio
+      # (l'app lo segnala come non aggiornato) che uno generato da codice rotto.
+      - name: Esegui i test
+        run: |
+          python -m unittest discover -s tests
+
       - name: Esegui lo script Python
         env:
           # Per le chiamate all'API GitHub (bollettino nazionale DPC) senza il limite di 60/ora
