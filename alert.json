@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Nebbia",
-  "temperature": 8.2,
+  "temperature": 8.5,
   "temp_max": 13.1,
   "temp_min": 8.1,
-  "wind_speed": 3.4,
+  "wind_speed": 3.3,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-22T08:00:34+01:00",
-  "updated_at": "22/12/2026, 08:00:34",
-  "updated_at_iso": "2026-12-22T08:00:34+01:00"
+  "schools_checked_at": "2026-12-22T08:30:32+01:00",
+  "updated_at": "22/12/2026, 08:30:32",
+  "updated_at_iso": "2026-12-22T08:30:32+01:00"
 }
