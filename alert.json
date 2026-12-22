@@ -3,15 +3,15 @@
   "message": "Allerta meteo GIALLA confermata dal bollettino del Centro Funzionale Multirischi Campania per la Zona 1. Precipitazioni isolate, anche a carattere di rovescio o possibile temporale, soprattutto sul settore costiero della zona. Valido dalle 18:00 - 22/12/2026 alle 06:00 - 23/12/2026.",
   "weather_notice": null,
   "upcoming_alert": null,
-  "weather_summary": "Coperto",
-  "temperature": 8.9,
-  "temp_max": 15.2,
-  "temp_min": 6.7,
-  "wind_speed": 4.0,
+  "weather_summary": "Previsioni in aggiornamento",
+  "temperature": null,
+  "temp_max": null,
+  "temp_min": null,
+  "wind_speed": null,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-23T00:00:34+01:00",
-  "updated_at": "23/12/2026, 00:00:34",
-  "updated_at_iso": "2026-12-23T00:00:34+01:00"
+  "schools_checked_at": "2026-12-23T00:28:43+01:00",
+  "updated_at": "23/12/2026, 00:28:43",
+  "updated_at_iso": "2026-12-23T00:28:43+01:00"
 }
