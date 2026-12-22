@@ -1,17 +1,17 @@
 {
   "status": "GIALLA",
-  "message": "Allerta meteo GIALLA confermata dal bollettino del Centro Funzionale Multirischi Campania per la Zona 1. Precipitazioni isolate, anche a carattere di rovescio o possibile temporale, soprattutto sul settore costiero della zona. Valido dalle 18:00 - 22/12/2026 alle 06:00 - 23/12/2026.",
+  "message": "Allerta meteo GIALLA per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 22/12/2026 ore 14:22. Rischio idraulico: ordinaria, idrogeologico: ordinaria.",
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Coperto",
-  "temperature": 10.4,
+  "temperature": 10.1,
   "temp_max": 13.1,
   "temp_min": 8.1,
-  "wind_speed": 4.0,
+  "wind_speed": 4.3,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-22T18:00:38+01:00",
-  "updated_at": "22/12/2026, 18:00:38",
-  "updated_at_iso": "2026-12-22T18:00:38+01:00"
+  "schools_checked_at": "2026-12-22T18:30:54+01:00",
+  "updated_at": "22/12/2026, 18:30:54",
+  "updated_at_iso": "2026-12-22T18:30:54+01:00"
 }
