@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Sereno",
-  "temperature": 14.4,
+  "temperature": 14.5,
   "temp_max": 14.8,
   "temp_min": 6.1,
-  "wind_speed": 16.5,
+  "wind_speed": 16.4,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-23T12:19:07+01:00",
-  "updated_at": "23/12/2026, 12:19:07",
-  "updated_at_iso": "2026-12-23T12:19:07+01:00"
+  "schools_checked_at": "2026-12-23T12:30:35+01:00",
+  "updated_at": "23/12/2026, 12:30:35",
+  "updated_at_iso": "2026-12-23T12:30:35+01:00"
 }
