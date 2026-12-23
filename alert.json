@@ -1,17 +1,17 @@
 {
-  "status": "GIALLA",
-  "message": "Allerta meteo GIALLA per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 22/12/2026 ore 14:22. Rischio idraulico: ordinaria, idrogeologico: ordinaria.",
+  "status": "VERDE",
+  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 23/12/2026 ore 14:51.",
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Sereno",
-  "temperature": 14.4,
+  "temperature": 14.0,
   "temp_max": 14.9,
   "temp_min": 6.2,
-  "wind_speed": 12.3,
+  "wind_speed": 10.0,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-23T15:00:40+01:00",
-  "updated_at": "23/12/2026, 15:00:40",
-  "updated_at_iso": "2026-12-23T15:00:40+01:00"
+  "schools_checked_at": "2026-12-23T15:30:34+01:00",
+  "updated_at": "23/12/2026, 15:30:34",
+  "updated_at_iso": "2026-12-23T15:30:34+01:00"
 }
