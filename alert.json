@@ -7,11 +7,11 @@
   "temperature": 5.1,
   "temp_max": 13.7,
   "temp_min": 4.3,
-  "wind_speed": 2.7,
+  "wind_speed": 2.6,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-24T03:00:40+01:00",
-  "updated_at": "24/12/2026, 03:00:40",
-  "updated_at_iso": "2026-12-24T03:00:40+01:00"
+  "schools_checked_at": "2026-12-24T03:30:36+01:00",
+  "updated_at": "24/12/2026, 03:30:36",
+  "updated_at_iso": "2026-12-24T03:30:36+01:00"
 }
