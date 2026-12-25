@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Quasi sereno",
-  "temperature": 6.4,
+  "temperature": 6.2,
   "temp_max": 12.5,
   "temp_min": 5.0,
-  "wind_speed": 3.7,
+  "wind_speed": 3.3,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-25T02:30:36+01:00",
-  "updated_at": "25/12/2026, 02:30:36",
-  "updated_at_iso": "2026-12-25T02:30:36+01:00"
+  "schools_checked_at": "2026-12-25T03:00:34+01:00",
+  "updated_at": "25/12/2026, 03:00:34",
+  "updated_at_iso": "2026-12-25T03:00:34+01:00"
 }
