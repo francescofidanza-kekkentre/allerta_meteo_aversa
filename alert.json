@@ -4,14 +4,14 @@
   "weather_notice": "Venti forti nord-orientali con possibili raffiche. Mare agitato, con possibili mareggiate, soprattutto lungo le coste esposte ai venti.",
   "upcoming_alert": null,
   "weather_summary": "Sereno",
-  "temperature": 9.1,
+  "temperature": 8.5,
   "temp_max": 14.2,
   "temp_min": 4.5,
-  "wind_speed": 3.2,
+  "wind_speed": 3.4,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-26T18:30:32+01:00",
-  "updated_at": "26/12/2026, 18:30:32",
-  "updated_at_iso": "2026-12-26T18:30:32+01:00"
+  "schools_checked_at": "2026-12-26T19:00:33+01:00",
+  "updated_at": "26/12/2026, 19:00:33",
+  "updated_at_iso": "2026-12-26T19:00:33+01:00"
 }
