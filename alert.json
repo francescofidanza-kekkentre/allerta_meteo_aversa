@@ -1,17 +1,17 @@
 {
   "status": "VERDE",
-  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il bollettino del Centro Funzionale Multirischi Campania. Valido dalle 20:00 - 25/12/2026 alle 20:00 - 26/12/2026.",
-  "weather_notice": "Venti forti nord-orientali con possibili raffiche. Mare agitato, con possibili mareggiate, soprattutto lungo le coste esposte ai venti.",
+  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 25/12/2026 ore 14:35.",
+  "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Quasi sereno",
-  "temperature": 6.1,
+  "temperature": 6.0,
   "temp_max": 13.7,
   "temp_min": 4.3,
-  "wind_speed": 4.2,
+  "wind_speed": 4.0,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-26T07:30:31+01:00",
-  "updated_at": "26/12/2026, 07:30:31",
-  "updated_at_iso": "2026-12-26T07:30:31+01:00"
+  "schools_checked_at": "2026-12-26T08:00:32+01:00",
+  "updated_at": "26/12/2026, 08:00:32",
+  "updated_at_iso": "2026-12-26T08:00:32+01:00"
 }
