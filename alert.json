@@ -3,15 +3,15 @@
   "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 28/12/2026 ore 14:04.",
   "weather_notice": null,
   "upcoming_alert": null,
-  "weather_summary": "Sereno",
-  "temperature": 8.3,
+  "weather_summary": "Quasi sereno",
+  "temperature": 7.7,
   "temp_max": 14.6,
   "temp_min": 5.6,
-  "wind_speed": 3.6,
+  "wind_speed": 4.0,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-28T20:00:36+01:00",
-  "updated_at": "28/12/2026, 20:00:36",
-  "updated_at_iso": "2026-12-28T20:00:36+01:00"
+  "schools_checked_at": "2026-12-28T20:30:38+01:00",
+  "updated_at": "28/12/2026, 20:30:38",
+  "updated_at_iso": "2026-12-28T20:30:38+01:00"
 }
