@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Poco nuvoloso",
-  "temperature": 13.3,
+  "temperature": 13.6,
   "temp_max": 14.5,
   "temp_min": 5.1,
-  "wind_speed": 5.6,
+  "wind_speed": 4.4,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-30T13:00:55+01:00",
-  "updated_at": "30/12/2026, 13:00:55",
-  "updated_at_iso": "2026-12-30T13:00:55+01:00"
+  "schools_checked_at": "2026-12-30T13:30:32+01:00",
+  "updated_at": "30/12/2026, 13:30:32",
+  "updated_at_iso": "2026-12-30T13:30:32+01:00"
 }
