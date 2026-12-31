@@ -1,17 +1,17 @@
 {
   "status": "VERDE",
-  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 30/12/2026 ore 14:13.",
+  "message": "Nessuna allerta meteo in vigore per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 31/12/2026 ore 14:10.",
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Coperto",
-  "temperature": 16.3,
+  "temperature": 16.2,
   "temp_max": 16.4,
   "temp_min": 10.8,
-  "wind_speed": 21.4,
+  "wind_speed": 20.6,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2026-12-31T14:00:40+01:00",
-  "updated_at": "31/12/2026, 14:00:40",
-  "updated_at_iso": "2026-12-31T14:00:40+01:00"
+  "schools_checked_at": "2026-12-31T14:30:52+01:00",
+  "updated_at": "31/12/2026, 14:30:52",
+  "updated_at_iso": "2026-12-31T14:30:52+01:00"
 }
