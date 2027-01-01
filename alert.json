@@ -8,14 +8,14 @@
     "valid_from": "2027-01-02T06:00:00+01:00"
   },
   "weather_summary": "Coperto",
-  "temperature": 10.3,
+  "temperature": 10.5,
   "temp_max": 15.5,
   "temp_min": 10.1,
-  "wind_speed": 7.2,
+  "wind_speed": 8.2,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-02T00:30:32+01:00",
-  "updated_at": "02/01/2027, 00:30:32",
-  "updated_at_iso": "2027-01-02T00:30:32+01:00"
+  "schools_checked_at": "2027-01-02T00:59:34+01:00",
+  "updated_at": "02/01/2027, 00:59:34",
+  "updated_at_iso": "2027-01-02T00:59:34+01:00"
 }
