@@ -7,15 +7,15 @@
     "message": "Precipitazioni tendenti a sparse, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità, soprattutto dal pomeriggio-sera. I venti spireranno forti sud-occidentali, con raffiche, tendenti a molto forti al pomeriggio. Il mare si presenterà agitato tendente a molto agitato, con possibili mareggiate lungo le coste esposte ai venti. Valido dalle 06:00 - 02/01/2027 alle 06:00 - 03/01/2027.",
     "valid_from": "2027-01-02T06:00:00+01:00"
   },
-  "weather_summary": "Previsioni in aggiornamento",
-  "temperature": null,
-  "temp_max": null,
-  "temp_min": null,
-  "wind_speed": null,
+  "weather_summary": "Poco nuvoloso",
+  "temperature": 10.6,
+  "temp_max": 14.5,
+  "temp_min": 9.6,
+  "wind_speed": 8.2,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-01T20:00:51+01:00",
-  "updated_at": "01/01/2027, 20:00:51",
-  "updated_at_iso": "2027-01-01T20:00:51+01:00"
+  "schools_checked_at": "2027-01-01T20:30:30+01:00",
+  "updated_at": "01/01/2027, 20:30:30",
+  "updated_at_iso": "2027-01-01T20:30:30+01:00"
 }
