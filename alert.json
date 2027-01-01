@@ -8,14 +8,14 @@
     "valid_from": "2027-01-02T06:00:00+01:00"
   },
   "weather_summary": "Poco nuvoloso",
-  "temperature": 10.3,
+  "temperature": 10.4,
   "temp_max": 14.1,
   "temp_min": 9.6,
-  "wind_speed": 7.1,
+  "wind_speed": 7.6,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-01T19:01:42+01:00",
-  "updated_at": "01/01/2027, 19:01:42",
-  "updated_at_iso": "2027-01-01T19:01:42+01:00"
+  "schools_checked_at": "2027-01-01T19:30:26+01:00",
+  "updated_at": "01/01/2027, 19:30:26",
+  "updated_at_iso": "2027-01-01T19:30:26+01:00"
 }
