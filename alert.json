@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Coperto",
-  "temperature": 12.1,
+  "temperature": 11.8,
   "temp_max": 14.2,
   "temp_min": 9.5,
-  "wind_speed": 11.4,
+  "wind_speed": 10.2,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-01T04:30:35+01:00",
-  "updated_at": "01/01/2027, 04:30:35",
-  "updated_at_iso": "2027-01-01T04:30:35+01:00"
+  "schools_checked_at": "2027-01-01T05:00:31+01:00",
+  "updated_at": "01/01/2027, 05:00:31",
+  "updated_at_iso": "2027-01-01T05:00:31+01:00"
 }
