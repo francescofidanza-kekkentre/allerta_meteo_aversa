@@ -8,14 +8,14 @@
     "valid_from": "2027-01-02T06:00:00+01:00"
   },
   "weather_summary": "Quasi sereno",
-  "temperature": 13.5,
+  "temperature": 13.0,
   "temp_max": 14.1,
   "temp_min": 9.6,
-  "wind_speed": 12.1,
+  "wind_speed": 10.5,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-01T15:30:46+01:00",
-  "updated_at": "01/01/2027, 15:30:46",
-  "updated_at_iso": "2027-01-01T15:30:46+01:00"
+  "schools_checked_at": "2027-01-01T16:00:33+01:00",
+  "updated_at": "01/01/2027, 16:00:33",
+  "updated_at_iso": "2027-01-01T16:00:33+01:00"
 }
