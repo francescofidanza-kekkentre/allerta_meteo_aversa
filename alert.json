@@ -2,16 +2,20 @@
   "status": "GIALLA",
   "message": "Allerta meteo GIALLA per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 01/01/2027 ore 15:46. Rischio idrogeologico: ordinaria.",
   "weather_notice": null,
-  "upcoming_alert": null,
-  "weather_summary": "Poco nuvoloso",
-  "temperature": 10.1,
+  "upcoming_alert": {
+    "status": "GIALLA",
+    "message": "Precipitazioni tendenti a sparse, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità, soprattutto dal pomeriggio-sera. I venti spireranno forti sud-occidentali, con raffiche, tendenti a molto forti al pomeriggio. Il mare si presenterà agitato tendente a molto agitato, con possibili mareggiate lungo le coste esposte ai venti. Valido dalle 06:00 - 02/01/2027 alle 06:00 - 03/01/2027.",
+    "valid_from": "2027-01-02T06:00:00+01:00"
+  },
+  "weather_summary": "Coperto",
+  "temperature": 10.3,
   "temp_max": 15.5,
   "temp_min": 10.1,
-  "wind_speed": 5.9,
+  "wind_speed": 7.2,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-02T00:00:34+01:00",
-  "updated_at": "02/01/2027, 00:00:34",
-  "updated_at_iso": "2027-01-02T00:00:34+01:00"
+  "schools_checked_at": "2027-01-02T00:30:32+01:00",
+  "updated_at": "02/01/2027, 00:30:32",
+  "updated_at_iso": "2027-01-02T00:30:32+01:00"
 }
