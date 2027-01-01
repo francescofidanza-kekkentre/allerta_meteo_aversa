@@ -11,11 +11,11 @@
   "temperature": 10.6,
   "temp_max": 14.5,
   "temp_min": 9.6,
-  "wind_speed": 8.2,
+  "wind_speed": 8.0,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-01T20:30:30+01:00",
-  "updated_at": "01/01/2027, 20:30:30",
-  "updated_at_iso": "2027-01-01T20:30:30+01:00"
+  "schools_checked_at": "2027-01-01T21:00:29+01:00",
+  "updated_at": "01/01/2027, 21:00:29",
+  "updated_at_iso": "2027-01-01T21:00:29+01:00"
 }
