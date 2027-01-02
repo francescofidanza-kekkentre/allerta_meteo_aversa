@@ -4,14 +4,14 @@
   "weather_notice": null,
   "upcoming_alert": null,
   "weather_summary": "Pioggia debole",
-  "temperature": 12.7,
+  "temperature": 12.5,
   "temp_max": 15.7,
   "temp_min": 9.8,
-  "wind_speed": 9.7,
+  "wind_speed": 9.2,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-02T06:53:51+01:00",
-  "updated_at": "02/01/2027, 06:53:51",
-  "updated_at_iso": "2027-01-02T06:53:51+01:00"
+  "schools_checked_at": "2027-01-02T07:00:26+01:00",
+  "updated_at": "02/01/2027, 07:00:26",
+  "updated_at_iso": "2027-01-02T07:00:26+01:00"
 }
