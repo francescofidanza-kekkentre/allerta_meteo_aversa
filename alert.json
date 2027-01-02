@@ -1,17 +1,21 @@
 {
   "status": "GIALLA",
-  "message": "Allerta meteo GIALLA confermata dal bollettino del Centro Funzionale Multirischi Campania per la Zona 1. Precipitazioni tendenti a sparse, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità, soprattutto dal pomeriggio-sera. I venti spireranno forti sud-occidentali, con raffiche, tendenti a molto forti al pomeriggio. Il mare si presenterà agitato tendente a molto agitato, con possibili mareggiate lungo le coste esposte ai venti. Valido dalle 06:00 - 02/01/2027 alle 06:00 - 03/01/2027.",
+  "message": "Allerta meteo GIALLA per la Zona 1 (Piana Campana) secondo il Bollettino di criticità nazionale della Protezione Civile del 01/01/2027 ore 15:46. Rischio idrogeologico: ordinaria.",
   "weather_notice": null,
-  "upcoming_alert": null,
-  "weather_summary": "Pioggia debole",
-  "temperature": 13.9,
-  "temp_max": 15.4,
+  "upcoming_alert": {
+    "status": "GIALLA",
+    "message": "Precipitazioni sparse, anche a carattere di rovescio o isolato temporale, puntualmente di moderata intensità, in attenuazione dal primo mattino. I venti spireranno molto forti sud-occidentali, con raffiche, tendenti ad attenuarsi temporaneamente al mattino, per poi rinforzare nuovamente da Ovest-Nord-Ovest. Il mare si presenterà agitato o molto agitato, con possibili mareggiate lungo le coste esposte ai venti. Valido dalle 18:00 - 02/01/2027 alle 18:00 - 03/01/2027.",
+    "valid_from": "2027-01-02T18:00:00+01:00"
+  },
+  "weather_summary": "Coperto",
+  "temperature": 14.5,
+  "temp_max": 15.3,
   "temp_min": 9.6,
-  "wind_speed": 13.8,
+  "wind_speed": 17.4,
   "schools_closed": false,
   "schools_closed_tomorrow": false,
   "schools_notice": null,
-  "schools_checked_at": "2027-01-02T11:00:26+01:00",
-  "updated_at": "02/01/2027, 11:00:26",
-  "updated_at_iso": "2027-01-02T11:00:26+01:00"
+  "schools_checked_at": "2027-01-02T11:30:30+01:00",
+  "updated_at": "02/01/2027, 11:30:30",
+  "updated_at_iso": "2027-01-02T11:30:30+01:00"
 }
